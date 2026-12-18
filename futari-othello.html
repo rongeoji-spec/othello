@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ふたりでオセロ</title>
+<title>ふたりで対戦ゲーム</title>
 <style>
 :root{--bg:#0f2e1f;--ink:#f3f7f2;--felt:#1f7a4a;--felt2:#186a3f;--wood:#7a4a24;--acc:#ffcf4a;--mut:#a9c4b2}
 *{box-sizing:border-box;min-width:0}
@@ -19,13 +19,14 @@ input,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid 
 textarea{height:84px;font-size:13px;word-break:break-all}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .mut{color:var(--mut);font-size:14px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1>ふたりでオセロ</h1>
-<p class="mut">離れた友達と、このファイルだけで対戦できます。お金も登録もいりません。</p>
+<h1>ふたりで対戦ゲーム</h1>
+<p class="mut">離れた友達と、オセロ・四目並べ・海戦ゲームで対戦できます。お金も登録もいりません。</p>
 
 <style>
 .tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
@@ -47,10 +48,10 @@ textarea{height:84px;font-size:13px;word-break:break-all}
   <div class="panel" id="pRoom">
     <h2>いちばん簡単</h2>
     <p class="mut">片方が部屋を作り、出てきた6桁の番号をLINEなどで伝えるだけ。</p>
-    <div class="row"><button id="create">部屋を作る（黒・先手）</button></div>
+    <div class="row"><button id="create">部屋を作る（先手）</button></div>
     <div id="roomBox" hidden><p>部屋番号</p><div class="code" id="roomCode">------</div><p class="mut" id="roomMsg">友達の参加を待っています…</p></div>
     <div class="step">
-      <p>友達の部屋に入る（白・後手）</p>
+      <p>友達の部屋に入る（後手）</p>
       <div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="6桁の番号" style="flex:1 1 140px"><button id="join">参加</button></div>
     </div>
     <p class="err" id="roomErr"></p>
@@ -60,7 +61,7 @@ textarea{height:84px;font-size:13px;word-break:break-all}
     <h2>サーバーを一切使わない方法</h2>
     <p class="mut">部屋番号でつながらないときはこちら。長いコードを2回やりとりします。</p>
     <div class="step">
-      <p><b>部屋を作る人（黒）</b></p>
+      <p><b>部屋を作る人（先手）</b></p>
       <div class="row"><button id="mHost">①招待コードを作る</button></div>
       <textarea id="mOffer" readonly placeholder="ここに招待コードが出ます"></textarea>
       <div class="row"><button class="sub" data-copy="mOffer">コピー</button><span class="mut">→ 友達に送る</span></div>
@@ -69,7 +70,7 @@ textarea{height:84px;font-size:13px;word-break:break-all}
       <div class="row"><button id="mHostGo">接続する</button></div>
     </div>
     <div class="step">
-      <p><b>招待された人（白）</b></p>
+      <p><b>招待された人（後手）</b></p>
       <textarea id="mOfferIn" placeholder="②届いた招待コードを貼り付け"></textarea>
       <div class="row"><button id="mGuest">返事コードを作る</button></div>
       <textarea id="mAnswer" readonly placeholder="ここに返事コードが出ます"></textarea>
@@ -86,7 +87,12 @@ textarea{height:84px;font-size:13px;word-break:break-all}
 </section>
 
 <style>
-#game{margin-top:18px}
+#menu,#game{margin-top:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:120px;padding:14px;border-radius:14px;background:#ffffff14;color:var(--ink);text-align:left;font-weight:400}
+.card b{font-size:20px;color:var(--acc)}
+.card small{color:var(--mut);font-size:14px;line-height:1.5}
+.card:disabled{opacity:.45;cursor:not-allowed}
 .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .score{display:flex;gap:14px;font-size:22px;font-weight:800}
 .score span{display:flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px}
@@ -95,8 +101,27 @@ textarea{height:84px;font-size:13px;word-break:break-all}
 .d1{background:radial-gradient(circle at 35% 30%,#555,#000 70%)}
 .d2{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf 75%)}
 #status{font-weight:700;margin:10px 0;min-height:1.6em;color:var(--acc)}
+</style>
+<section id="menu" hidden>
+  <h2 style="margin:0">どれで遊ぶ？</h2>
+  <p class="mut" id="menuNote">どちらかが選ぶと、二人とも同じゲームに切り替わります。</p>
+  <div class="cards">
+    <button class="card" data-g="oth"><b>オセロ</b><small>はさんでひっくり返す定番。</small></button>
+    <button class="card" data-g="c4"><b>四目並べ</b><small>上からコマを落として、縦・横・斜めに4つ並べたら勝ち。</small></button>
+    <button class="card" data-g="bs" id="bsCard"><b>海戦ゲーム</b><small>隠した船を撃ち合う。先に相手の艦隊を全滅させたら勝ち。</small></button>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <div class="bar">
+    <div class="score" id="score"></div>
+    <div class="mut" id="who"></div>
+  </div>
+  <div id="status"></div>
+
+<style>
 .frame{background:linear-gradient(145deg,#94603a,var(--wood));padding:10px;border-radius:16px;box-shadow:0 14px 40px #0008}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;background:#0d3b22;border-radius:6px;overflow:hidden;aspect-ratio:1}
+#oBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:2px;background:#0d3b22;border-radius:6px;overflow:hidden;aspect-ratio:1}
 .c{position:relative;background:var(--felt);border:0;border-radius:0;padding:0;min-height:0;display:grid;place-items:center;cursor:default}
 .c:nth-child(odd){background:var(--felt2)}
 .c.ok{cursor:pointer}
@@ -104,16 +129,53 @@ textarea{height:84px;font-size:13px;word-break:break-all}
 .c.ok:hover::after{background:#ffffffa0}
 .p{width:84%;height:84%;border-radius:50%;box-shadow:0 3px 4px #0007;transition:background .25s}
 .c.last::before{content:"";position:absolute;width:12%;height:12%;border-radius:50%;background:#ff5c5c;z-index:1}
-.c.disabled{cursor:not-allowed}
 </style>
-<section id="game" hidden>
-  <div class="bar">
-    <div class="score"><span id="s1"><i class="dot d1"></i><b id="n1">2</b></span><span id="s2"><i class="dot d2"></i><b id="n2">2</b></span></div>
-    <div class="mut" id="who"></div>
+  <div id="pOth" hidden><div class="frame"><div id="oBoard"></div></div></div>
+
+<style>
+.c4f{background:#1d4ed8;padding:10px;border-radius:16px;box-shadow:0 14px 40px #0008}
+#cBoard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:6px;aspect-ratio:7/6}
+.h{border:0;padding:0;min-height:0;border-radius:50%;background:#0b1f5c;box-shadow:inset 0 3px 6px #0009;cursor:default}
+#cBoard.ok .h{cursor:pointer}
+#cBoard.ok .h.col{background:#16307f}
+.h.r1{background:radial-gradient(circle at 35% 30%,#ff7b7b,#d62839 70%)}
+.h.r2{background:radial-gradient(circle at 35% 30%,#fff2a8,#f4c20d 70%)}
+.h.win{box-shadow:0 0 0 4px #fff,inset 0 3px 6px #0004}
+.h.lst{outline:3px solid #ffffffaa;outline-offset:-6px}
+.e1{background:radial-gradient(circle at 35% 30%,#ff7b7b,#d62839 70%)}
+.e2{background:radial-gradient(circle at 35% 30%,#fff2a8,#f4c20d 70%)}
+</style>
+  <div id="pC4" hidden><div class="c4f"><div id="cBoard"></div></div></div>
+
+<style>
+.seas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.sea h3{margin:0 0 6px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:2px;padding:6px;border-radius:12px;background:#0a2a4a;aspect-ratio:1}
+.grid button{border:0;padding:0;min-height:0;border-radius:3px;background:#12406b;cursor:default;display:grid;place-items:center;font-size:clamp(10px,2.6vw,16px);font-weight:800;color:#fff}
+.grid button.ship{background:#8aa1b4}
+.grid button.miss::after{content:"";width:26%;height:26%;border-radius:50%;background:#ffffff80}
+.grid button.hit{background:#e63946}
+.grid button.hit::after{content:"✕"}
+.grid button.sunk{background:#6b0f1a}
+.grid button.sunk::after{content:"✕";color:#ffb3b3}
+.grid button.ship.hit{background:#e63946}
+.grid.ok button.can{cursor:pointer}
+.grid.ok button.can:hover{background:#2a6aa3}
+.fleet{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}
+.fleet span{padding:2px 8px;border-radius:999px;background:#ffffff1a}
+.fleet span.gone{text-decoration:line-through;opacity:.5}
+#bsLog{min-height:1.5em;margin:4px 0 10px}
+</style>
+  <div id="pBs" hidden>
+    <div class="row" id="bsSetup"><button class="sub" id="bsShuffle">船を並べ直す</button><button id="bsReady">準備完了</button></div>
+    <p id="bsLog" class="mut"></p>
+    <div class="seas">
+      <div class="sea"><h3>相手の海（ここを撃つ）</h3><div class="grid" id="bsFoe"></div><div class="fleet" id="bsFoeFleet"></div></div>
+      <div class="sea"><h3>自分の海</h3><div class="grid" id="bsMine"></div><div class="fleet" id="bsMyFleet"></div></div>
+    </div>
   </div>
-  <div id="status"></div>
-  <div class="frame"><div id="board"></div></div>
-  <div class="row" style="margin-top:14px"><button id="again">もう一度（先手交代）</button><button class="sub" id="leave">ロビーへ戻る</button></div>
+
+  <div class="row" style="margin-top:14px"><button id="again">もう一度（先手交代）</button><button class="sub" id="toMenu">ゲームを選び直す</button><button class="sub" id="leave">最初の画面へ</button></div>
 </section>
 </main>
 
@@ -131,91 +193,253 @@ textarea{height:84px;font-size:13px;word-break:break-all}
 <script>
 {
 const $=id=>document.getElementById(id);
-const DIRS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
-const NAME={1:'黒',2:'白'};
-let board,cur,last,over,note='',mode=null,my=0,link=null,peer=null;
+let mode=null,my=1,send=null,game=null;
 
-/* ---------- ゲームのルール ---------- */
-function flips(b,i,c){
-  if(b[i])return[];
-  const out=[],x0=i%8,y0=i>>3;
-  for(const[dx,dy]of DIRS){
-    const t=[];let x=x0+dx,y=y0+dy;
-    while(x>=0&&x<8&&y>=0&&y<8&&b[y*8+x]===3-c){t.push(y*8+x);x+=dx;y+=dy}
-    if(t.length&&x>=0&&x<8&&y>=0&&y<8&&b[y*8+x]===c)out.push(...t);
-  }
-  return out;
+/* ===== 共通 ===== */
+const setStatus=t=>$('status').textContent=t;
+const PANELS={oth:'pOth',c4:'pC4',bs:'pBs'};
+const NAMES={oth:['黒','白'],c4:['赤','黄'],bs:['先攻','後攻']};
+function who(){
+  if(!game)return;
+  $('who').textContent=mode==='local'?'この端末で対戦':'あなたは'+NAMES[game][my-1]+(game==='bs'?'':my===1?'（先手）':'（後手）');
 }
-const moves=(b,c)=>b.map((_,i)=>i).filter(i=>flips(b,i,c).length);
-function reset(){board=Array(64).fill(0);board[27]=board[36]=2;board[28]=board[35]=1;cur=1;last=-1;over=false;note='';render()}
-function play(i){
-  const f=flips(board,i,cur);if(!f.length)return false;
-  board[i]=cur;f.forEach(j=>board[j]=cur);last=i;
-  const n=3-cur;
-  if(moves(board,n).length){cur=n;note=''}
-  else if(moves(board,cur).length){note=NAME[n]+'は置ける場所がないのでパス。'}
-  else over=true;
-  render();return true;
+const G={};
+function pick(g,remote){
+  if(mode==='local'&&g==='bs')return;
+  game=g;
+  $('menu').hidden=true;$('game').hidden=false;
+  for(const k in PANELS)$(PANELS[k]).hidden=k!==g;
+  G[g].reset();who();
+  if(!remote&&send)send({t:'pick',g});
 }
-
-/* ---------- 表示 ---------- */
-const bd=$('board');
-bd.innerHTML=Array.from({length:64},(_,i)=>`<button class="c" data-i="${i}" aria-label="${'ABCDEFGH'[i%8]}${(i>>3)+1}"></button>`).join('');
-function myTurn(){return !over&&(mode==='local'||cur===my)}
-function render(){
-  const ok=myTurn()?new Set(moves(board,cur)):new Set();
-  bd.querySelectorAll('.c').forEach((el,i)=>{
-    el.className='c'+(ok.has(i)?' ok':'')+(i===last?' last':'');
-    el.innerHTML=board[i]?`<i class="p d${board[i]}"></i>`:'';
-  });
-  const n1=board.filter(v=>v===1).length,n2=board.filter(v=>v===2).length;
-  $('n1').textContent=n1;$('n2').textContent=n2;
-  $('s1').className=!over&&cur===1?'on':'';$('s2').className=!over&&cur===2?'on':'';
-  let s;
-  if(over){s=n1===n2?'引き分け！':(n1>n2?'黒':'白')+'の勝ち！ '+Math.max(n1,n2)+' 対 '+Math.min(n1,n2);
-    if(mode==='online'&&n1!==n2)s+=((n1>n2)===(my===1))?' あなたの勝ちです🎉':' 残念、あなたの負け';}
-  else if(mode==='local')s=note+NAME[cur]+'の番です';
-  else s=note+(cur===my?'あなたの番です':'友達の番です…');
-  $('status').textContent=s;
+function menu(remote){
+  game=null;$('game').hidden=true;$('menu').hidden=false;
+  if(!remote&&send)send({t:'menu'});
 }
-bd.addEventListener('click',e=>{
-  const el=e.target.closest('.c');if(!el||!myTurn())return;
-  const i=+el.dataset.i;
-  if(play(i)&&link)link({t:'move',i});
-});
-
-/* ---------- 画面切り替え ---------- */
-document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{
-  document.querySelectorAll('[role=tab]').forEach(x=>{x.setAttribute('aria-selected',x===t);$(x.dataset.p).hidden=x!==t});
-});
-function startGame(m,color,send){
-  mode=m;my=color;link=send;
-  $('lobby').hidden=true;$('game').hidden=false;
-  $('who').textContent=m==='local'?'この端末で対戦':'あなたは'+NAME[color]+(color===1?'（先手）':'（後手）');
-  reset();
+function startSession(m,role,sendFn){
+  mode=m;my=role;send=sendFn;
+  $('lobby').hidden=true;
+  $('bsCard').disabled=m==='local';
+  $('menuNote').textContent=m==='local'?'海戦ゲームは相手に船を隠すので、ネット対戦専用です。':'つながりました！ どちらかが選ぶと、二人とも同じゲームに切り替わります。';
+  menu(true);
 }
 function handle(d){
   if(!d||mode!=='online')return;
-  if(d.t==='move')play(d.i);
-  if(d.t==='again'){my=3-my;startGame('online',my,link)}
+  if(d.t==='pick')return pick(d.g,true);
+  if(d.t==='menu')return menu(true);
+  if(d.t==='again'){my=3-my;if(game){G[game].reset();who()}return}
+  if(game&&d.g===game)G[game].msg(d);
 }
-function lost(){if(mode==='online'){over=true;render();$('status').textContent='接続が切れました。ロビーに戻ってつなぎ直してください。'}}
-$('again').onclick=()=>{
-  if(mode==='online'){link({t:'again'});my=3-my;startGame('online',my,link)}
-  else reset();
-};
+function lost(){if(mode==='online'){send=null;setStatus('接続が切れました。「最初の画面へ」からつなぎ直してください。');$('menuNote').textContent='接続が切れました。「最初の画面へ」はブラウザの再読み込みでも戻れます。'}}
+$('again').onclick=()=>{if(!game)return;if(mode==='online'){send&&send({t:'again'});my=3-my}G[game].reset();who()};
+$('toMenu').onclick=()=>menu(false);
 $('leave').onclick=()=>location.reload();
-$('local').onclick=()=>startGame('local',0,null);
+$('local').onclick=()=>startSession('local',1,null);
+document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('[role=tab]').forEach(x=>{x.setAttribute('aria-selected',x===t);$(x.dataset.p).hidden=x!==t});
+});
+document.querySelectorAll('.card').forEach(b=>b.onclick=()=>pick(b.dataset.g,false));
+const mine=c=>mode==='local'||c===my;
+function score(html){$('score').innerHTML=html}
 
-/* ---------- 部屋番号でつなぐ（PeerJSの無料公開サーバーで仲介） ---------- */
-const PREFIX='futari-othello-';
-function noPeer(){$('roomErr').textContent='接続ライブラリを読み込めませんでした。インターネット接続を確認するか、「コード交換でつなぐ」を使ってください。';}
-function usePeerConn(c,color){
-  c.on('data',handle);c.on('close',lost);
-  startGame('online',color,o=>c.send(o));
+/* ===== オセロ ===== */
+{
+  const DIRS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+  let b,cur,last,over,note;
+  const flips=(i,c)=>{
+    if(b[i])return[];
+    const out=[],x0=i%8,y0=i>>3;
+    for(const[dx,dy]of DIRS){
+      const t=[];let x=x0+dx,y=y0+dy;
+      while(x>=0&&x<8&&y>=0&&y<8&&b[y*8+x]===3-c){t.push(y*8+x);x+=dx;y+=dy}
+      if(t.length&&x>=0&&x<8&&y>=0&&y<8&&b[y*8+x]===c)out.push(...t);
+    }
+    return out;
+  };
+  const moves=c=>b.map((_,i)=>i).filter(i=>flips(i,c).length);
+  const bd=$('oBoard');
+  bd.innerHTML=Array.from({length:64},(_,i)=>`<button class="c" data-i="${i}" aria-label="${'ABCDEFGH'[i%8]}${(i>>3)+1}"></button>`).join('');
+  function play(i){
+    const f=flips(i,cur);if(!f.length)return false;
+    b[i]=cur;f.forEach(j=>b[j]=cur);last=i;
+    const n=3-cur;
+    if(moves(n).length){cur=n;note=''}
+    else if(moves(cur).length)note=(n===1?'黒':'白')+'は置ける場所がないのでパス。';
+    else over=true;
+    draw();return true;
+  }
+  function draw(){
+    const can=!over&&mine(cur)?new Set(moves(cur)):new Set();
+    bd.querySelectorAll('.c').forEach((el,i)=>{
+      el.className='c'+(can.has(i)?' ok':'')+(i===last?' last':'');
+      el.innerHTML=b[i]?`<i class="p d${b[i]}"></i>`:'';
+    });
+    const n1=b.filter(v=>v===1).length,n2=b.filter(v=>v===2).length;
+    score(`<span class="${!over&&cur===1?'on':''}"><i class="dot d1"></i>${n1}</span><span class="${!over&&cur===2?'on':''}"><i class="dot d2"></i>${n2}</span>`);
+    let s;
+    if(over){s=n1===n2?'引き分け！':(n1>n2?'黒':'白')+'の勝ち！ '+Math.max(n1,n2)+' 対 '+Math.min(n1,n2);
+      if(mode==='online'&&n1!==n2)s+=((n1>n2)===(my===1))?' あなたの勝ちです🎉':' 残念、あなたの負け';}
+    else if(mode==='local')s=note+(cur===1?'黒':'白')+'の番です';
+    else s=note+(cur===my?'あなたの番です':'友達の番です…');
+    setStatus(s);
+  }
+  bd.addEventListener('click',e=>{
+    const el=e.target.closest('.c');if(!el||over||!mine(cur))return;
+    const i=+el.dataset.i;
+    if(play(i)&&send)send({t:'move',g:'oth',i});
+  });
+  G.oth={
+    reset(){b=Array(64).fill(0);b[27]=b[36]=2;b[28]=b[35]=1;cur=1;last=-1;over=false;note='';draw()},
+    msg(d){if(d.t==='move')play(d.i)}
+  };
 }
+
+/* ===== 四目並べ ===== */
+{
+  let b,cur,over,win,last,hov=-1;
+  const bd=$('cBoard');
+  bd.innerHTML=Array.from({length:42},(_,i)=>`<button class="h" data-i="${i}" aria-label="${i%7+1}列目"></button>`).join('');
+  function check(i){
+    const c=b[i],x0=i%7,y0=Math.floor(i/7);
+    for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){
+      const line=[i];
+      for(const s of[1,-1]){let x=x0+dx*s,y=y0+dy*s;while(x>=0&&x<7&&y>=0&&y<6&&b[y*7+x]===c){line.push(y*7+x);x+=dx*s;y+=dy*s}}
+      if(line.length>=4)return line;
+    }
+    return null;
+  }
+  function drop(col){
+    if(over)return false;
+    for(let r=5;r>=0;r--){
+      const i=r*7+col;
+      if(!b[i]){
+        b[i]=cur;last=i;
+        const w=check(i);
+        if(w){win=w;over=true}
+        else if(b.every(v=>v))over=true;
+        else cur=3-cur;
+        draw();return true;
+      }
+    }
+    return false;
+  }
+  function draw(){
+    const ok=!over&&mine(cur);
+    bd.classList.toggle('ok',ok);
+    bd.querySelectorAll('.h').forEach((el,i)=>{
+      el.className='h'+(b[i]?' r'+b[i]:'')+(ok&&i%7===hov?' col':'')+(win.includes(i)?' win':'')+(i===last&&!win.length?' lst':'');
+    });
+    score(`<span class="${!over&&cur===1?'on':''}"><i class="dot e1"></i>赤</span><span class="${!over&&cur===2?'on':''}"><i class="dot e2"></i>黄</span>`);
+    let s;
+    if(over&&win.length){s=(cur===1?'赤':'黄')+'の勝ち！';if(mode==='online')s+=cur===my?' あなたの勝ちです🎉':' 残念、あなたの負け'}
+    else if(over)s='盤がいっぱい。引き分け！';
+    else if(mode==='local')s=(cur===1?'赤':'黄')+'の番です。落としたい列をタップ';
+    else s=cur===my?'あなたの番です。落としたい列をタップ':'友達の番です…';
+    setStatus(s);
+  }
+  bd.addEventListener('click',e=>{
+    const el=e.target.closest('.h');if(!el||over||!mine(cur))return;
+    const col=+el.dataset.i%7;
+    if(drop(col)&&send)send({t:'move',g:'c4',col});
+  });
+  bd.addEventListener('pointerover',e=>{const el=e.target.closest('.h');const h=el?+el.dataset.i%7:-1;if(h!==hov){hov=h;draw()}});
+  bd.addEventListener('pointerleave',()=>{hov=-1;draw()});
+  G.c4={
+    reset(){b=Array(42).fill(0);cur=1;over=false;win=[];last=-1;draw()},
+    msg(d){if(d.t==='move')drop(d.col)}
+  };
+}
+
+/* ===== 海戦ゲーム ===== */
+{
+  const FLEET=[{n:'空母',s:5},{n:'戦艦',s:4},{n:'巡洋艦',s:3},{n:'潜水艦',s:3},{n:'駆逐艦',s:2}];
+  let ships,shotAt,foe,foeSunk,phase,meReady,foeReady,turn,log;
+  const foeEl=$('bsFoe'),mineEl=$('bsMine');
+  const cells=()=>Array.from({length:100},(_,i)=>`<button data-i="${i}" aria-label="${'ABCDEFGHIJ'[i%10]}${Math.floor(i/10)+1}"></button>`).join('');
+  foeEl.innerHTML=cells();mineEl.innerHTML=cells();
+  const rnd=n=>Math.floor(Math.random()*n);
+  function randomShips(){
+    const g=Array(100).fill(-1);
+    FLEET.forEach((f,k)=>{
+      for(;;){
+        const h=Math.random()<.5,x=rnd(h?11-f.s:10),y=rnd(h?10:11-f.s);
+        const c=Array.from({length:f.s},(_,j)=>h?y*10+x+j:(y+j)*10+x);
+        if(c.every(i=>g[i]<0)){c.forEach(i=>g[i]=k);break}
+      }
+    });
+    return g;
+  }
+  const shipCells=k=>ships.map((v,i)=>v===k?i:-1).filter(i=>i>=0);
+  const sunkMine=k=>shipCells(k).every(i=>shotAt.has(i));
+  function begin(){phase='play';turn=1;log=my===1?'戦闘開始！ あなたが先攻です。':'戦闘開始！ 相手が先攻です。';draw()}
+  function draw(){
+    const canShoot=phase==='play'&&turn===my;
+    foeEl.classList.toggle('ok',canShoot);
+    foeEl.querySelectorAll('button').forEach((el,i)=>{el.className=(foe[i]||'')+(canShoot&&!foe[i]?' can':'')});
+    mineEl.querySelectorAll('button').forEach((el,i)=>{
+      const k=ships[i];
+      el.className=(k>=0?'ship':'')+(shotAt.has(i)?(k>=0?(sunkMine(k)?' sunk':' hit'):' miss'):'');
+    });
+    $('bsFoeFleet').innerHTML=FLEET.map(f=>`<span class="${foeSunk.includes(f.n)?'gone':''}">${f.n}${f.s}</span>`).join('');
+    $('bsMyFleet').innerHTML=FLEET.map((f,k)=>`<span class="${sunkMine(k)?'gone':''}">${f.n}${f.s}</span>`).join('');
+    $('bsSetup').hidden=phase!=='place';
+    $('bsLog').textContent=log;
+    const left=FLEET.length-foeSunk.length,mineLeft=FLEET.filter((_,k)=>!sunkMine(k)).length;
+    score(`<span>相手の残り ${left}隻</span><span>自分の残り ${mineLeft}隻</span>`);
+    let s;
+    if(phase==='place')s=meReady?'相手の準備を待っています…':'船の位置を決めて「準備完了」を押してください';
+    else if(phase==='end')s=mineLeft?'あなたの勝ち！ 敵艦隊を全滅させました🎉':'残念、あなたの艦隊は全滅しました…';
+    else if(turn===my)s='あなたの攻撃です。相手の海をタップ！';
+    else if(turn===0)s='着弾を確認中…';
+    else s='相手の攻撃を待っています…';
+    setStatus(s);
+  }
+  $('bsShuffle').onclick=()=>{if(phase==='place'&&!meReady){ships=randomShips();draw()}};
+  $('bsReady').onclick=()=>{
+    if(meReady||!send)return;
+    meReady=true;$('bsShuffle').disabled=$('bsReady').disabled=true;
+    send({t:'ready',g:'bs'});
+    if(foeReady)begin();else draw();
+  };
+  foeEl.addEventListener('click',e=>{
+    const el=e.target.closest('button');if(!el||phase!=='play'||turn!==my||!send)return;
+    const i=+el.dataset.i;if(foe[i])return;
+    turn=0;foe[i]='wait';send({t:'shot',g:'bs',i});draw();
+  });
+  G.bs={
+    reset(){
+      ships=randomShips();shotAt=new Set();foe={};foeSunk=[];phase='place';meReady=foeReady=false;turn=0;
+      log='「船を並べ直す」で配置を変えられます。相手に船の位置は見えません。';
+      $('bsShuffle').disabled=$('bsReady').disabled=false;draw();
+    },
+    msg(d){
+      if(d.t==='ready'){foeReady=true;if(meReady)begin();else draw()}
+      else if(d.t==='shot'&&phase==='play'){
+        const i=d.i,k=ships[i];shotAt.add(i);
+        const hit=k>=0,sunk=hit&&sunkMine(k),lose=FLEET.every((_,j)=>sunkMine(j));
+        send&&send({t:'res',g:'bs',i,hit,sunk:sunk?{n:FLEET[k].n,c:shipCells(k)}:null,lose});
+        log=hit?(sunk?'あなたの'+FLEET[k].n+'が撃沈された！':'あなたの'+FLEET[k].n+'に命中された！'):'相手の攻撃ははずれ。';
+        if(lose)phase='end';else turn=my;
+        draw();
+      }
+      else if(d.t==='res'){
+        foe[d.i]=d.hit?'hit':'miss';
+        if(d.sunk){d.sunk.c.forEach(c=>foe[c]='sunk');foeSunk.push(d.sunk.n)}
+        log=d.hit?(d.sunk?'撃沈！ 相手の'+d.sunk.n+'を沈めた！':'命中！'):'はずれ…';
+        if(d.lose)phase='end';else turn=3-my;
+        draw();
+      }
+    }
+  };
+}
+
+/* ===== 部屋番号でつなぐ（PeerJSの無料公開サーバーで仲介） ===== */
+const PREFIX='futari-othello-';
+let peer=null;
+function noPeer(){$('roomErr').textContent='接続ライブラリを読み込めませんでした。「コード交換でつなぐ」を使ってください。'}
+function usePeerConn(c,role){c.on('data',handle);c.on('close',lost);startSession('online',role,o=>c.send(o))}
 function peerErr(e){
-  const m={'peer-unavailable':'その部屋番号は見つかりませんでした。番号を確認してください。','network':'仲介サーバーにつながりません。「コード交換でつなぐ」を試してください。','server-error':'仲介サーバーが混雑しています。少し待つか「コード交換でつなぐ」を試してください。'};
+  const m={'peer-unavailable':'その部屋番号は見つかりませんでした。番号を確認してください。','network':'仲介サーバーにつながりません。「コード交換でつなぐ」を試してください。','server-error':'仲介サーバーが混雑しています。少し待つか「コード交換でつなぐ」を試してください。','browser-incompatible':'この画面ではP2P通信が使えません。ふつうのブラウザ（Chrome・Safariなど）で開いてください。'};
   $('roomErr').textContent=m[e.type]||('エラー: '+e.type);
 }
 $('create').onclick=()=>{
@@ -237,14 +461,14 @@ $('join').onclick=()=>{
   peer.on('error',peerErr);
 };
 
-/* ---------- コード交換でつなぐ（WebRTCを手動で接続） ---------- */
+/* ===== コード交換でつなぐ（WebRTCを手動で接続） ===== */
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify({type:o.type,sdp:o.sdp}))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 const gathered=pc=>pc.iceGatheringState==='complete'?Promise.resolve():new Promise(r=>{pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&r());setTimeout(r,5000)});
 let pc=null;
-function wire(dc,color){
-  dc.onopen=()=>startGame('online',color,o=>dc.send(JSON.stringify(o)));
+function wire(dc,role){
+  dc.onopen=()=>startSession('online',role,o=>dc.send(JSON.stringify(o)));
   dc.onmessage=e=>handle(JSON.parse(e.data));
   dc.onclose=lost;
 }
@@ -253,7 +477,7 @@ $('mHost').onclick=async()=>{
   try{mErr('作成中…');pc=new RTCPeerConnection(ICE);wire(pc.createDataChannel('game'),1);
     await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
     $('mOffer').value=enc(pc.localDescription);mErr('');}
-  catch(e){mErr('作成できませんでした: '+e.message)}
+  catch(e){mErr('作成できませんでした。ふつうのブラウザで開いているか確認してください。')}
 };
 $('mHostGo').onclick=async()=>{
   try{if(!pc)return mErr('先に①で招待コードを作ってください。');
@@ -269,12 +493,9 @@ $('mGuest').onclick=async()=>{
 };
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
   const t=$(b.dataset.copy);if(!t.value)return;
-  try{await navigator.clipboard.writeText(t.value);b.textContent='コピーしました'}
-  catch{t.select();document.execCommand('copy');b.textContent='コピーしました'}
-  setTimeout(()=>b.textContent='コピー',1500);
+  try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}
+  b.textContent='コピーしました';setTimeout(()=>b.textContent='コピー',1500);
 });
-
-reset();
 }
 </script>
 </body>
