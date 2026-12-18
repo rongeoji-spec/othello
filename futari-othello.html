@@ -26,7 +26,7 @@ textarea{height:84px;font-size:13px;word-break:break-all}
 <body>
 <main>
 <h1>ふたりで対戦ゲーム</h1>
-<p class="mut">離れた友達と、オセロ・四目並べ・海戦ゲームで対戦できます。お金も登録もいりません。</p>
+<p class="mut">離れた友達と、オセロ・四目並べ・海戦ゲーム・お絵かき当てで遊べます。お金も登録もいりません。</p>
 
 <style>
 .tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
@@ -109,6 +109,7 @@ textarea{height:84px;font-size:13px;word-break:break-all}
     <button class="card" data-g="oth"><b>オセロ</b><small>はさんでひっくり返す定番。</small></button>
     <button class="card" data-g="c4"><b>四目並べ</b><small>上からコマを落として、縦・横・斜めに4つ並べたら勝ち。</small></button>
     <button class="card" data-g="bs" id="bsCard"><b>海戦ゲーム</b><small>隠した船を撃ち合う。先に相手の艦隊を全滅させたら勝ち。</small></button>
+    <button class="card" data-g="draw" id="drawCard"><b>お絵かき当て</b><small>ランダムなお題を絵で描いて、相手が当てる。描く人は毎回交代。</small></button>
   </div>
 </section>
 
@@ -175,6 +176,33 @@ textarea{height:84px;font-size:13px;word-break:break-all}
     </div>
   </div>
 
+<style>
+#dTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#dTopic{font-size:22px;font-weight:800}
+#dTopic em{font-style:normal;color:var(--acc)}
+#dTime{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 12px;border-radius:999px;background:#ffffff1a}
+#dTime.low{background:#e63946}
+#dTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}
+.sw.on{border-color:var(--acc)}
+.sz{min-height:36px;padding:0 12px;background:#ffffff1f;color:var(--ink)}
+.sz.on{background:var(--acc);color:#2a1d00}
+#dCv{display:block;width:100%;aspect-ratio:4/3;background:#fff;border-radius:14px;box-shadow:0 14px 40px #0008;touch-action:none}
+#dCv.can{cursor:crosshair}
+#dForm{display:flex;gap:8px;margin-top:10px}
+#dLog{margin-top:10px;display:flex;flex-direction:column-reverse;gap:4px;max-height:180px;overflow:auto;font-size:15px}
+#dLog div{padding:4px 10px;border-radius:8px;background:#ffffff12}
+#dLog .ok{background:#2f9e44;font-weight:700}
+#dLog .sys{background:none;color:var(--mut)}
+</style>
+  <div id="pDraw" hidden>
+    <div id="dTop"><div id="dTopic"></div><div id="dTime">90</div></div>
+    <div id="dTools"></div>
+    <canvas id="dCv" width="800" height="600"></canvas>
+    <form id="dForm"><input id="dIn" autocomplete="off" placeholder="答えを入力（ひらがな・カタカナどちらでもOK）" style="flex:1"><button>答える</button></form>
+    <div id="dLog"></div>
+  </div>
+
   <div class="row" style="margin-top:14px"><button id="again">もう一度（先手交代）</button><button class="sub" id="toMenu">ゲームを選び直す</button><button class="sub" id="leave">最初の画面へ</button></div>
 </section>
 </main>
@@ -197,15 +225,15 @@ let mode=null,my=1,send=null,game=null;
 
 /* ===== 共通 ===== */
 const setStatus=t=>$('status').textContent=t;
-const PANELS={oth:'pOth',c4:'pC4',bs:'pBs'};
-const NAMES={oth:['黒','白'],c4:['赤','黄'],bs:['先攻','後攻']};
+const PANELS={oth:'pOth',c4:'pC4',bs:'pBs',draw:'pDraw'};
+const NAMES={oth:['黒','白'],c4:['赤','黄'],bs:['先攻','後攻'],draw:['先に描く人','先に当てる人']};
 function who(){
   if(!game)return;
-  $('who').textContent=mode==='local'?'この端末で対戦':'あなたは'+NAMES[game][my-1]+(game==='bs'?'':my===1?'（先手）':'（後手）');
+  $('who').textContent=mode==='local'?'この端末で対戦':'あなたは'+NAMES[game][my-1]+(game==='bs'||game==='draw'?'':my===1?'（先手）':'（後手）');
 }
 const G={};
 function pick(g,remote){
-  if(mode==='local'&&g==='bs')return;
+  if(mode==='local'&&(g==='bs'||g==='draw'))return;
   game=g;
   $('menu').hidden=true;$('game').hidden=false;
   for(const k in PANELS)$(PANELS[k]).hidden=k!==g;
@@ -219,8 +247,8 @@ function menu(remote){
 function startSession(m,role,sendFn){
   mode=m;my=role;send=sendFn;
   $('lobby').hidden=true;
-  $('bsCard').disabled=m==='local';
-  $('menuNote').textContent=m==='local'?'海戦ゲームは相手に船を隠すので、ネット対戦専用です。':'つながりました！ どちらかが選ぶと、二人とも同じゲームに切り替わります。';
+  $('bsCard').disabled=$('drawCard').disabled=m==='local';
+  $('menuNote').textContent=m==='local'?'海戦ゲームとお絵かき当ては相手に隠し事をするので、ネット対戦専用です。':'つながりました！ どちらかが選ぶと、二人とも同じゲームに切り替わります。';
   menu(true);
 }
 function handle(d){
@@ -428,6 +456,121 @@ function score(html){$('score').innerHTML=html}
         log=d.hit?(d.sunk?'撃沈！ 相手の'+d.sunk.n+'を沈めた！':'命中！'):'はずれ…';
         if(d.lose)phase='end';else turn=3-my;
         draw();
+      }
+    }
+  };
+}
+
+/* ===== お絵かき当て ===== */
+{
+  const WORDS=('りんご,バナナ,いちご,ぶどう,スイカ,みかん,パイナップル,さくらんぼ,にんじん,トマト,大根|だいこん,きのこ,おにぎり,ラーメン,寿司|すし,カレー,ハンバーガー,ピザ,ケーキ,ドーナツ,ソフトクリーム,目玉焼き|めだまやき,かき氷|かきごおり,'+
+  '犬|いぬ,猫|ねこ,うさぎ,ぞう,キリン,ライオン,パンダ,ペンギン,ぶた,牛|うし,馬|うま,ねずみ,へび,かえる,かめ,魚|さかな,たこ,いか,かに,くじら,にわとり,ふくろう,ちょうちょ,かたつむり,くま,さる,恐竜|きょうりゅう,'+
+  '家|いえ,車|くるま,電車|でんしゃ,新幹線|しんかんせん,飛行機|ひこうき,自転車|じてんしゃ,船|ふね,ロケット,ヘリコプター,消防車|しょうぼうしゃ,救急車|きゅうきゅうしゃ,パトカー,信号|しんごう,'+
+  '傘|かさ,めがね,時計|とけい,電話|でんわ,テレビ,パソコン,カメラ,はさみ,えんぴつ,本|ほん,椅子|いす,ベッド,鍵|かぎ,帽子|ぼうし,靴|くつ,手袋|てぶくろ,かばん,歯ブラシ|はぶらし,お風呂|おふろ,扇風機|せんぷうき,掃除機|そうじき,冷蔵庫|れいぞうこ,指輪|ゆびわ,王冠|おうかん,宝箱|たからばこ,風船|ふうせん,'+
+  '太陽|たいよう,月|つき,星|ほし,雲|くも,雨|あめ,雪だるま|ゆきだるま,虹|にじ,山|やま,花|はな,ひまわり,チューリップ,火山|かざん,島|しま,雷|かみなり,富士山|ふじさん,地球|ちきゅう,'+
+  '東京タワー|とうきょうたわー,お城|おしろ,学校|がっこう,観覧車|かんらんしゃ,灯台|とうだい,テント,噴水|ふんすい,滑り台|すべりだい,ブランコ,'+
+  'サッカー,野球|やきゅう,釣り|つり,スキー,相撲|すもう,ギター,ピアノ,たいこ,マイク,花火|はなび,サンタクロース,クリスマスツリー,鬼|おに,忍者|にんじゃ,宇宙人|うちゅうじん,ロボット,おばけ,王様|おうさま,人魚|にんぎょ,魔法使い|まほうつかい,'+
+  '鯉のぼり|こいのぼり,だるま,招き猫|まねきねこ,鏡餅|かがみもち,エレベーター').split(',').map(s=>{const[w,r]=s.split('|');return{w,r:r||w}});
+  const norm=s=>s.normalize('NFKC').replace(/\s/g,'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).toLowerCase();
+  const TIME=90;
+  const COLORS=['#222222','#e03131','#1c7ed6','#2f9e44','#f59f00','#8d5a2b','#e64980','#ffffff'];
+  const SIZES=[['細',4],['中',10],['太',22]];
+  const cv=$('dCv'),ctx=cv.getContext('2d');
+  let dr,topic,phase,endAt,sc,col=COLORS[0],wid=10,drawing=false,lx=0,ly=0,hinted,hint,token=0;
+  const meDraw=()=>dr===my;
+  $('dTools').innerHTML=COLORS.map((c,i)=>`<button type="button" class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===7?'消しゴム':'色'}"></button>`).join('')+
+    SIZES.map(([n,w])=>`<button type="button" class="sz${w===10?' on':''}" data-w="${w}">${n}</button>`).join('')+
+    '<button type="button" class="sz" id="dClear">全部消す</button><button type="button" class="sz" id="dPass">お題を変える</button>';
+  $('dTools').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.c){col=b.dataset.c;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))}
+    if(b.dataset.w){wid=+b.dataset.w;document.querySelectorAll('.sz[data-w]').forEach(x=>x.classList.toggle('on',x===b))}
+  });
+  function clear(){ctx.fillStyle='#fff';ctx.fillRect(0,0,800,600)}
+  function seg(p,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(p[0]*800,p[1]*600);ctx.lineTo(p[2]*800,p[3]*600);ctx.stroke()}
+  const canDraw=()=>phase==='play'&&meDraw();
+  const pos=e=>{const r=cv.getBoundingClientRect();return[+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4)]};
+  function line(x,y){const p=[lx,ly,x,y];seg(p,col,wid);send&&send({t:'s',g:'draw',p,c:col,w:wid});lx=x;ly=y}
+  cv.addEventListener('pointerdown',e=>{if(!canDraw())return;e.preventDefault();drawing=true;cv.setPointerCapture(e.pointerId);[lx,ly]=pos(e);line(lx,ly)});
+  cv.addEventListener('pointermove',e=>{if(drawing&&canDraw())line(...pos(e))});
+  for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>drawing=false);
+  $('dClear').onclick=()=>{if(!canDraw())return;clear();send&&send({t:'clr',g:'draw'})};
+  $('dPass').onclick=()=>{if(!canDraw())return;newTopic();clear();send&&send({t:'start',g:'draw',dr,len:[...topic.r].length,keep:1});addLog('お題を変えました','sys');draw()};
+  function newTopic(){let t;do t=WORDS[Math.floor(Math.random()*WORDS.length)];while(topic&&t.w===topic.w);topic=t;hinted=false}
+  function addLog(t,cls){const d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;$('dLog').prepend(d)}
+  function startRound(){
+    dr=dr?3-dr:1;newTopic();
+    phase='play';endAt=Date.now()+TIME*1000;hint='';clear();$('dLog').innerHTML='';
+    send&&send({t:'start',g:'draw',dr,len:[...topic.r].length});
+    addLog('あなたが描く番です','sys');draw();
+  }
+  function finish(ok,who){
+    if(phase!=='play')return;
+    phase='end';
+    if(ok){const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));sc[3-dr]+=10+Math.ceil(left/10);sc[dr]+=5}
+    send&&send({t:'end',g:'draw',w:topic.w,ok,sc});
+    addLog(ok?`正解！ 答えは「${topic.w}」`:`時間切れ… 答えは「${topic.w}」`,ok?'ok':'sys');
+    next();draw();
+  }
+  function next(){
+    const tk=++token;
+    if(3-dr===my)setTimeout(()=>{if(tk===token&&game==='draw'&&phase==='end')startRound()},4000);
+  }
+  $('dForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const v=$('dIn').value.trim();if(!v||phase!=='play'||meDraw()||!send)return;
+    $('dIn').value='';addLog('あなた：'+v);send({t:'guess',g:'draw',v});
+  });
+  function draw(){
+    const me=meDraw(),play=phase==='play';
+    $('dTools').hidden=!(me&&play);
+    $('dForm').hidden=me||!play;
+    cv.classList.toggle('can',canDraw());
+    const t=$('dTopic');
+    if(phase==='wait')t.textContent='準備中…';
+    else if(me&&topic)t.innerHTML=`お題：<em></em>`,t.querySelector('em').textContent=topic.w;
+    else t.textContent=phase==='end'?'答え合わせ':`ヒント：ひらがなで${hint}`;
+    score(`<span>あなた ${sc[my]}点</span><span>相手 ${sc[3-my]}点</span>`);
+    let s;
+    if(phase==='wait')s='相手がお題を引いています…';
+    else if(phase==='end')s='まもなく次のラウンド（描く人が交代）';
+    else s=me?'お題の絵を描いてください。文字を書くのは反則！':'絵を見て、答えを入力してください';
+    setStatus(s);
+  }
+  setInterval(()=>{
+    if(game!=='draw'||phase!=='play')return;
+    const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    $('dTime').textContent=left;$('dTime').classList.toggle('low',left<=10);
+    if(meDraw()){
+      if(!hinted&&left<=TIME/2){hinted=true;const h=[...topic.r][0];send&&send({t:'hint',g:'draw',h});addLog(`ヒントを出しました（最初の文字「${h}」）`,'sys')}
+      if(left===0)finish(false);
+    }
+  },250);
+  G.draw={
+    reset(){
+      sc={1:0,2:0};dr=0;topic=null;phase='wait';token++;clear();$('dLog').innerHTML='';$('dTime').textContent=TIME;
+      if(my===1)startRound();else draw();
+    },
+    msg(d){
+      if(d.t==='s')seg(d.p,d.c,d.w);
+      else if(d.t==='clr')clear();
+      else if(d.t==='start'){
+        dr=d.dr;topic=null;phase='play';clear();
+        hint='○'.repeat(d.len)+`（${d.len}文字）`;
+        if(!d.keep){endAt=Date.now()+TIME*1000;$('dLog').innerHTML='';addLog('相手が描く番です。当ててください！','sys')}
+        else addLog('相手がお題を変えました','sys');
+        draw();
+      }
+      else if(d.t==='hint'){hint=d.h+hint.slice(1);addLog(`ヒント：最初の文字は「${d.h}」`,'sys');draw()}
+      else if(d.t==='guess'&&meDraw()&&phase==='play'){
+        const ok=norm(d.v)===norm(topic.r)||norm(d.v)===norm(topic.w);
+        addLog('相手：'+d.v);
+        if(ok)finish(true);
+      }
+      else if(d.t==='end'){
+        phase='end';sc=d.sc;
+        addLog(d.ok?`正解！ 答えは「${d.w}」`:`時間切れ… 答えは「${d.w}」`,d.ok?'ok':'sys');
+        next();draw();
       }
     }
   };
